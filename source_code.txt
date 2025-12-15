@@ -1,0 +1,160 @@
+// ---------------------------------
+// Author: Arland Barrera
+// Date: 15/12/2025
+// Comment: made to facilitate a university exam
+// ---------------------------------
+
+EXPORT KS()
+BEGIN
+LOCAL X:="",F:="",S:=0.0,LX:={},LF:={},TV:="",I:=1,J:=1;
+LOCAL N:=0,fo:={},FO:={},fe:={},FE:={},DN:=0,DC:=0;
+LOCAL SM:=0,SV:=0,LP:=0,ADF:={};
+INPUT({{X,[2]},{F,[2]},S},
+"Kolmogorov Smirnov",
+{"Values","Frequencies","Significance"},
+{"Numbers [0-9] separated by comma [,]",
+"Numbers [0-9] separated by comma [,]",
+"Decimal number [0.0]"}
+);
+// convert string values X to list
+FOR I FROM 1 TO DIM(X) DO
+  IF CHAR(X[I]) <> "," THEN
+    TV:=TV+CHAR(X[I]);
+  ELSE
+    LX:=INSERT(LX,J,expr(TV));
+    J:=J+1;
+    TV:="";
+  END;
+END;
+LX:=INSERT(LX,J,expr(TV));
+J:=1;
+TV:="";
+
+// convert string frequencies F to list
+FOR I FROM 1 TO DIM(F) DO
+  IF CHAR(F[I]) <> "," THEN
+    TV:=TV+CHAR(F[I]);
+  ELSE
+    LF:=INSERT(LF,J,expr(TV));
+    J:=J+1;
+    TV:="";
+  END;
+END;
+LF:=INSERT(LF,J,expr(TV));
+J:=0;
+
+// sum of frequencies
+FOR I FROM 1 TO SIZE(LF) DO
+  N:=N+LF[I];
+END;
+
+// level of significance and critical discriminant
+CASE
+IF S==0.01 THEN DC:=1.63/sqrt(N) END;
+IF S==0.05 THEN DC:=1.36/sqrt(N) END;
+IF S==0.10 THEN DC:=1.22/sqrt(N) END;
+IF S==0.15 THEN DC:=1.14/sqrt(N) END;
+IF S==0.20 THEN DC:=1.07/sqrt(N) END;
+DEFAULT DC:=1.36/sqrt(N)
+END;
+
+// observed frequency
+FOR I FROM 1 TO SIZE(LF) DO
+  fo:=INSERT(fo,I,LF[I]/N);
+END;
+
+// sample mean
+FOR I FROM 1 TO SIZE(LF) DO
+  J:=J+(LX[I]*LF[I]);
+END;
+SM:=J/N;
+J:=0;
+
+// sample variance
+FOR I FROM 1 TO SIZE(LF) DO
+  J:=J+((LX[I]^2)*LF[I]);
+END;
+SV:=(J-(N*(SM^2)))/(N-1);
+J:=0;
+
+// lambda poisson
+LP:=(SM+SV)/2;
+
+// expected frequency
+FOR I FROM 1 TO SIZE(LF) DO
+  fe:=INSERT(fe,I,poisson(LP,LX[I]));
+END;
+
+// accumulated observed frequency
+FOR I FROM 1 TO SIZE(LF) DO
+  J:=J+fo[I];
+  FO:=INSERT(FO,I,J);
+END;
+J:=0;
+
+// accumulated observed frequency
+FOR I FROM 1 TO SIZE(LF) DO
+  J:=J+fe[I];
+  FE:=INSERT(FE,I,J);
+END;
+
+// absolute difference in accumulated frequencies
+FOR I FROM 1 TO SIZE(LF) DO
+  ADF:=INSERT(ADF,I,ABS(FE[I]-FO[I]));
+END;
+
+// calculates discriminant
+DN:=max(ADF);
+
+// output
+PRINT();
+PRINT("Kolmogorov Smirnov Test");
+PRINT("--------------------");
+PRINT("Values (X)");
+PRINT(LX);
+PRINT("--------------------");
+PRINT("Frequencies (F)");
+PRINT(LF);
+PRINT("--------------------");
+PRINT("Sum of Frequencies (N)");
+PRINT(N);
+PRINT("--------------------");
+PRINT("Level of significance (S)");
+PRINT(S);
+PRINT("--------------------");
+PRINT("Observed Frequencies (fo)");
+PRINT(fo);
+PRINT("--------------------");
+PRINT("Sample Mean (X-bar)");
+PRINT(SM);
+PRINT("--------------------");
+PRINT("Sample Variance (s)");
+PRINT(SV);
+PRINT("--------------------");
+PRINT("Lambda Poisson (lambda)");
+PRINT(LP);
+PRINT("--------------------");
+PRINT("Expected Frequencies (fe)");
+PRINT(fe);
+PRINT("--------------------");
+PRINT("Accumulated Observed Frequencies (FO)");
+PRINT(FO);
+PRINT("--------------------");
+PRINT("Accumulated Expected Frequencies (FE)");
+PRINT(FE);
+PRINT("--------------------");
+PRINT("Calculated Discriminant (Dn)");
+PRINT(DN);
+PRINT("--------------------");
+PRINT("Critical Discriminant (Dc)");
+PRINT(DC);
+PRINT("--------------------");
+PRINT("Hypothesis");
+IF DC > DN THEN
+  PRINT("Dc > Dn: Ha");
+ELSE
+  PRINT("Dn > Dc: Ho");
+END;
+PRINT("--------------------");
+RETURN 0;
+END;
